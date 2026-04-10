@@ -1,67 +1,86 @@
 # EyeRest
 
-Dims your screen when you're waiting for AI responses. Brightens automatically when the response arrives.
+All-in-one eye care for developers. Three features, one lightweight app.
 
-**Zero polling. GPU-accelerated screen monitoring. Near-zero CPU usage.**
+**Zero polling. GPU-accelerated. Near-zero CPU.**
 
-## How it works
+## Features
 
-1. You type a message and hit Enter
-2. Screen dims to 10% after 1 second of no typing
-3. Close your eyes and relax
-4. AI responds → screen pixels change → brightness restored automatically
-5. You read the response (mouse/scroll keeps it bright)
-6. Repeat
+### 1. Auto Dim — smart screen dimming
+Dims when you're waiting for AI responses. Brightens when the response arrives.
+- Type a message → stop typing → screen dims
+- AI responds (screen pixels change) → brightness restored
+- Reading/scrolling → stays bright
 
-Uses macOS `CGDisplayStream` (GPU-accelerated) to detect screen changes — no screenshots, no file I/O.
+### 2. Blue Light Filter — automatic warmth
+Controls macOS Night Shift based on time of day. No config needed.
+
+| Time | Strength |
+|------|----------|
+| 6am–6pm | Off (daylight) |
+| 6pm–8pm | 30% warm |
+| 8pm–10pm | 60% warm |
+| 10pm–6am | 85% warm |
+
+### 3. Break Reminders — 20-20-20 rule
+Every 20 minutes: "Look at something 20 feet away for 20 seconds."
+Every 3rd break: 5-minute long break (screen dims, stand up and stretch).
 
 ## Install
 
 Requires Python 3.9+ and macOS.
 
 ```bash
-pip install pynput pyobjc-framework-Quartz
+pip install pynput pyobjc-framework-Quartz pyobjc-framework-CoreBrightness
 ```
 
-Grant Accessibility permission to your terminal:
-**System Settings → Privacy & Security → Accessibility → enable Terminal/iTerm**
+Grant Accessibility permission:
+**System Settings → Privacy & Security → Accessibility → enable your terminal**
 
 ## Usage
 
 ```bash
-python3 eyerest.py
+python3.11 eyerest.py          # all features
+python3.11 eyerest.py --no-breaks    # no break reminders
+python3.11 eyerest.py --no-blue      # no blue light filter
+python3.11 eyerest.py --no-dim       # no auto dim
 ```
 
-### Options
+### All options
 
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--idle` | `1` | Seconds after typing stops to dim |
-| `--dim` | `0.10` | Dim brightness (0.0–1.0) |
+| `--dim` | `0.10` | Dim brightness level |
 | `--mid` | `0.20` | Brightness if waiting too long |
 | `--too-long` | `60` | Seconds before raising to mid |
-| `--grace` | `3` | Ignore screen changes for first N seconds (filters cursor blinks) |
+| `--grace` | `3` | Grace period to ignore cursor blinks |
+| `--blue-strength` | auto | Fixed blue light 0.0–1.0 (default: auto by time) |
+| `--break-interval` | `1200` | Seconds between micro breaks (20 min) |
+| `--break-duration` | `20` | Micro break length in seconds |
+| `--long-every` | `3` | Long break every N micro breaks |
+| `--long-duration` | `300` | Long break length (5 min) |
+| `--no-dim` | | Disable auto dim |
+| `--no-blue` | | Disable blue light |
+| `--no-breaks` | | Disable break reminders |
 
-```bash
-# Dim faster, darker
-python3 eyerest.py --idle 0.5 --dim 0.05
+## How it works
 
-# More grace period for noisy screens
-python3 eyerest.py --grace 5
+```
+READING → mouse/scroll active → stays bright
+TYPING  → composing a message → stays bright
+WAITING → stopped typing      → dims (close your eyes)
+         → screen changes     → bright (response arrived!)
 ```
 
-## States
-
-```
-READING → you're reading, moving mouse → stays bright
-TYPING  → you're composing a message → stays bright  
-WAITING → you stopped typing → dims (close your eyes)
-         → screen changes → back to bright (response arrived!)
-```
+- **Screen monitoring**: `CGDisplayStream` (GPU-accelerated, event-driven)
+- **Input tracking**: `pynput` (keyboard + mouse)
+- **Blue light**: macOS `CBBlueLightClient` private API
+- **Notifications**: native macOS notifications via `osascript`
 
 ## Works with
 
-Any app — browser (ChatGPT, Claude.ai), terminal (Claude Code), IDE, anything. It watches screen pixels, not specific apps.
+Any app — browser (ChatGPT, Claude.ai), terminal (Claude Code), IDE. Watches screen pixels, not specific apps.
 
 ## License
 
